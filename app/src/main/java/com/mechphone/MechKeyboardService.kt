@@ -48,6 +48,7 @@ class MechKeyboardService:InputMethodService(){
    key=="TERM_INT"->interruptTerminal()
    key=="TERM_CLEAR"->{rootView.findViewById<TextView>(R.id.terminalOutput)?.text=""}
    key=="TERM_COPY"->copyText(rootView.findViewById<TextView>(R.id.terminalOutput)?.text?.toString()?:"")
+   key=="TERM_PASTE"->pasteClipboard()
    key=="TERM_HIST"->{if(history.isNotEmpty()){histIndex=(histIndex+1)%history.size;termCmd.clear();termCmd.append(history[history.size-1-histIndex]);updateTerminalUi()}}
    key.startsWith("MACRO_")->{val idx=MacroStore.ids.indexOf(key);if(idx>=0)runMacro(idx)}
    key=="SHIFT"->caps=!caps
@@ -176,6 +177,22 @@ class MechKeyboardService:InputMethodService(){
   val token=prefs().getString("bridge_token","")?:""
   Thread{try{val c=URL(bridgeUrl.trimEnd('/')+"/interrupt").openConnection() as HttpURLConnection;c.requestMethod="POST";c.connectTimeout=2000;if(token.isNotEmpty())c.setRequestProperty("X-Mech-Token",token);c.doOutput=true;c.outputStream.use{it.write("{}".toByteArray())};c.inputStream.bufferedReader().readText()}catch(e:Exception){}}.start()
   appendOutput("[interrupt requested]\n")
+ }
+ fun pasteClipboard(){
+  val cm=getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+  val clip=cm.primaryClip
+  if(clip==null||clip.itemCount==0){setStatus("CLIPBOARD EMPTY");return}
+  val value=clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
+  if(value.isEmpty()){setStatus("CLIPBOARD EMPTY");return}
+  if(inputToTerminal&&terminalOpen){
+   termCmd.append(value)
+   updateTerminalUi()
+   setStatus("PASTED "+value.length+" CHARACTERS INTO TERMINAL")
+  }else{
+   commitComposing()
+   currentInputConnection?.commitText(value,1)
+   setStatus("PASTED "+value.length+" CHARACTERS INTO APP")
+  }
  }
  fun copyText(s:String){val cm=getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("mechphone",s))}
  fun commitComposing(){val ic=currentInputConnection?:return;if(composing.isNotEmpty()){ic.commitText(Transliterator.convert(composing.toString(),lang()),1);composing.clear()}}
