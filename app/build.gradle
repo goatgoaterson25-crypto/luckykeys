@@ -1,6 +1,6 @@
 plugins{id 'com.android.application';id 'org.jetbrains.kotlin.android'}
 android{namespace 'com.mechphone';compileSdk 34
- defaultConfig{applicationId 'com.mechphone';minSdk 24;targetSdk 34;versionCode 3;versionName '3.0-matrix'}
+ defaultConfig{applicationId 'com.mechphone';minSdk 24;targetSdk 34;versionCode 4;versionName '3.1-matrix'}
  buildTypes{release{minifyEnabled false}}
  compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
  kotlinOptions{jvmTarget='17'}}
