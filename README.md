@@ -1,8 +1,10 @@
-# MECH PHONE v2 - FULL
-Fixes from v1 screenshot (only Q-P row):
-- Full rows: numbers, QWERTY, ASDF, ZXCV, SPACE
-- Macro deck on top: CTRL+C+ENTER, CTRL+C, CTRL+Z, ESC, TAB, START ENGINE, RESTART, TOKEN, clear
-- Language key cycles EN -> HI -> RU -> AR -> JA, type English, space commits transliteration
-- Fixed icon: @drawable/ic_launcher vector (no missing mipmap)
-- Fixed Gradle plugins DSL + settings pluginManagement
-Build: Android Studio > Open > Build APK > Install > Enable in Settings > Languages & input
+# MechPhone MATRIX v3.0-matrix (versionCode 3)
+Matrix developer keyboard. Package com.mechphone preserved. Six original rows preserved plus developer symbol row and collapsible terminal panel.
+- No emojis in UI
+- Macro Studio in launcher app: 9 configurable slots, persisted, restore defaults, sequential ;; actions, alternating text, COPY/PASTE toggle with COPY>/PASTE> indicator
+- CLEAR fixed: sends Ctrl+L only, no literal clear text
+- START ENGINE hardcoded macro removed; slot MACRO_START_ENGINE is now configurable DEV ~/ by default
+- Terminal panel: output, stderr marked, exit code, history, RUN, CTRL+C interrupt, clear output, copy output, cwd display, collapse
+- Termux: RUN_COMMAND detection/permission + localhost authenticated bridge in termux-bridge/bridge.py
+- Safety: explicit RUN only, exact command shown, localhost only, token auth, no auto-run clipboard
+Build via GitHub Actions workflow included, or Android Studio.
