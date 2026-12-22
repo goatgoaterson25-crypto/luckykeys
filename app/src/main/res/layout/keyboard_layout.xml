@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0B0014" android:padding="6dp">
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+  <Button android:tag="q" android:text="Q" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="w" android:text="W" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="e" android:text="E" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="r" android:text="R" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="t" android:text="T" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="y" android:text="Y" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="u" android:text="U" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="i" android:text="I" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="o" android:text="O" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="p" android:text="P" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+ </LinearLayout>
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+  <Button android:tag="SPACE" android:text="SPACE" android:layout_weight="4" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="BACK" android:text="⌫" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+  <Button android:tag="ENTER" android:text="⏎" android:layout_weight="1" android:layout_width="0dp" android:layout_height="56dp"/>
+ </LinearLayout>
+</LinearLayout>
