@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # MechPhone Matrix Termux companion bridge
 # Binds localhost ONLY. Token required. Explicit commands only.
-import os, json, secrets, subprocess, threading
+import os, json, secrets, signal, subprocess, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -47,11 +47,14 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/interrupt":
             with lock:
                 if current and current.poll() is None:
-                    current.terminate()
+                    try: os.killpg(current.pid, signal.SIGTERM)
+                    except Exception: current.terminate()
             return self.send_json(200, {"ok":True,"cwd":cwd})
         if self.path != "/exec":
             return self.send_json(404, {"error":"not found"})
         cmd = (data.get("cmd") or "").strip()
+        try: timeout = max(5, min(300, int(data.get("timeout") or 30)))
+        except Exception: timeout = 30
         req_cwd = expand(data.get("cwd") or cwd)
         if os.path.isdir(req_cwd):
             cwd = req_cwd
@@ -72,12 +75,12 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 current = subprocess.Popen(cmd, shell=True, executable=shell, cwd=cwd,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                    env={**os.environ, "HOME": str(HOME)})
-            out, err = current.communicate(timeout=30)
+                    env={**os.environ, "HOME": str(HOME)}, start_new_session=True)
+            out, err = current.communicate(timeout=timeout)
             code = current.returncode
         except subprocess.TimeoutExpired:
-            current.kill(); out, err = current.communicate()
-            return self.send_json(200, {"stdout":out,"stderr":err+"\n[timeout 30s]","exit":124,"cwd":cwd})
+            os.killpg(current.pid, signal.SIGKILL); out, err = current.communicate()
+            return self.send_json(200, {"stdout":out,"stderr":err+f"\n[timeout {timeout}s]","exit":124,"cwd":cwd})
         finally:
             with lock: current = None
         return self.send_json(200, {"stdout":out,"stderr":err,"exit":code,"cwd":cwd})

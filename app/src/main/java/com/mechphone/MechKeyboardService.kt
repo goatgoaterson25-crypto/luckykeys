@@ -49,6 +49,7 @@ class MechKeyboardService:InputMethodService(){
    key=="TERM_CLEAR"->{rootView.findViewById<TextView>(R.id.terminalOutput)?.text=""}
    key=="TERM_COPY"->copyText(rootView.findViewById<TextView>(R.id.terminalOutput)?.text?.toString()?:"")
    key=="TERM_PASTE"->pasteClipboard()
+   key.startsWith("BB_")->runBroBrain(key)
    key=="TERM_HIST"->{if(history.isNotEmpty()){histIndex=(histIndex+1)%history.size;termCmd.clear();termCmd.append(history[history.size-1-histIndex]);updateTerminalUi()}}
    key.startsWith("MACRO_")->{val idx=MacroStore.ids.indexOf(key);if(idx>=0)runMacro(idx)}
    key=="SHIFT"->caps=!caps
@@ -123,7 +124,7 @@ class MechKeyboardService:InputMethodService(){
   val perm=checkSelfPermission("com.termux.permission.RUN_COMMAND")==PackageManager.PERMISSION_GRANTED
   setStatus("TERMUX: "+(if(installed)"INSTALLED" else "NOT INSTALLED")+" | RUN_COMMAND: "+(if(perm)"GRANTED" else "NOT GRANTED")+" | CWD: "+prefs().getString("cwd","~/myhub-pro"))
  }
- fun runTerminalCommand(){
+ fun runTerminalCommand(timeoutSec:Int=35){
   val cmd=termCmd.toString().trim()
   if(cmd.isEmpty())return
   // Safety: only on explicit RUN/ENTER in terminal mode, exact command shown first
@@ -134,10 +135,10 @@ class MechKeyboardService:InputMethodService(){
   Thread{
    try{
     val conn=URL(bridgeUrl.trimEnd('/')+"/exec").openConnection() as HttpURLConnection
-    conn.requestMethod="POST";conn.connectTimeout=3000;conn.readTimeout=35000;conn.doOutput=true
+    conn.requestMethod="POST";conn.connectTimeout=3000;conn.readTimeout=(timeoutSec+5)*1000;conn.doOutput=true
     conn.setRequestProperty("Content-Type","application/json")
     if(token.isNotEmpty())conn.setRequestProperty("X-Mech-Token",token)
-    val body=JSONObject().put("cmd",cmd).put("cwd",cwd).toString()
+    val body=JSONObject().put("cmd",cmd).put("cwd",cwd).put("timeout",timeoutSec).toString()
     conn.outputStream.use{it.write(body.toByteArray())}
     val text=(if(conn.responseCode in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.readText()?:""
     val j=try{JSONObject(text)}catch(e:Exception){null}
@@ -155,6 +156,22 @@ class MechKeyboardService:InputMethodService(){
     runViaTermuxIntent(cmd,cwd)
    }
   }.start()
+ }
+ fun runBroBrain(tag:String){
+  val repo="~/luckykeys"
+  val base="cd ~/brobrain_loop_proof && python3 brobrain.py "
+  val cmd=when(tag){
+   "BB_STATUS"->base+"metrics --repo "+repo
+   "BB_PANEL"->base+"panel --repo "+repo+" --html"
+   "BB_BENCH"->base+"bench --repo "+repo
+   "BB_ASK"->{
+    val task=termCmd.toString().trim()
+    if(task.isEmpty()){setStatus("BB ASK: TYPE TASK FIRST");appendOutput("[bb ask] type task in terminal line, then tap BB ASK\n");return}
+    base+"ask --repo "+repo+" --task '"+task.replace("'","'\\''")+"'"
+   }
+   else->return
+  }
+  termCmd.clear();termCmd.append(cmd);updateTerminalUi();runTerminalCommand(180)
  }
  fun runViaTermuxIntent(cmd:String,cwd:String){
   // RUN_COMMAND: launches in Termux, result return is limited and not a PTY stream.
