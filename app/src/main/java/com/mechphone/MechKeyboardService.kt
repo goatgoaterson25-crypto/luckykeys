@@ -46,7 +46,7 @@ class MechKeyboardService:InputMethodService(){
    key=="TERM_FOCUS"->{inputToTerminal=!inputToTerminal;updateTerminalUi()}
    key=="TERM_RUN"->runTerminalCommand()
    key=="TERM_INT"->interruptTerminal()
-   key=="TERM_CLEAR"->{rootView.findViewById<TextView>(R.id.terminalOutput)?.text=""}
+   key=="TERM_CLEAR"->{termCmd.clear();updateTerminalUi();rootView.findViewById<TextView>(R.id.terminalOutput)?.text=""}
    key=="TERM_COPY"->copyText(rootView.findViewById<TextView>(R.id.terminalOutput)?.text?.toString()?:"")
    key=="TERM_PASTE"->pasteClipboard()
    key.startsWith("BB_")->runBroBrain(key)
