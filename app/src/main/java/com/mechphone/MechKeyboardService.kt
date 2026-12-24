@@ -18,13 +18,80 @@ class MechKeyboardService:InputMethodService(){
  lateinit var rootView:View
  fun lang()=Transliterator.langs[langIndex]
  fun prefs()=getSharedPreferences("mech_settings",Context.MODE_PRIVATE)
+ data class KbTheme(val bg:String,val keyTop:String,val key:String,val pressed:String,val stroke:String,val text:String,val accentTop:String,val accent:String,val accentText:String,val panel:String,val panelText:String,val status:String,val cmd:String,val radius:Float,val strokeWidth:Int)
+ fun kbTheme(name:String):KbTheme{return when(name){
+  "soft_black"->KbTheme("#050505","#1C1C1C","#121212","#262626","#303030","#B8B8B8","#262626","#1A1A1A","#E6E6E6","#0A0A0A","#AFAFAF","#7A7A7A","#E6E6E6",10f,1)
+  "pink_glass"->KbTheme("#F9E3EE","#FFFFFF","#F6C7DA","#F0A8C6","#E58AB0","#8E244D","#FBD3E4","#F2A9C8","#7A1740","#FFF0F6","#7A1740","#B44A78","#5E1232",18f,2)
+  "lavender"->KbTheme("#E9E2F7","#FFFFFF","#D9CCF5","#C3ADEF","#B7A6E8","#4B2E83","#E4D9FB","#C9B8F2","#3D256E","#F3EFFF","#3D256E","#7356B8","#3D256E",14f,2)
+  "ice"->KbTheme("#DDEFF7","#FFFFFF","#BFE3F2","#9ED2EA","#7FB8D4","#14506B","#D6F0FA","#A9D8EE","#0E3A4D","#EFF9FD","#0E3A4D","#2E7FA3","#0E3A4D",14f,2)
+  else->KbTheme("#000000","#001A08","#000000","#003B0F","#00AA2A","#00FF41","#003B0F","#001A08","#00FF41","#000000","#00FF41","#00AA2A","#FFFFFF",6f,1)
+ }}
+ fun themedColor(hex:String,alpha:Float=1f):Int{
+  val c=android.graphics.Color.parseColor(hex)
+  val a=(alpha*255f).toInt().coerceIn(0,255)
+  return android.graphics.Color.argb(a,android.graphics.Color.red(c),android.graphics.Color.green(c),android.graphics.Color.blue(c))
+ }
+ fun keyDrawable(top:String,fill:String,pressed:String,stroke:String,radius:Float,strokeWidth:Int,alpha:Float):android.graphics.drawable.StateListDrawable{
+  fun shape(topColor:String,fillColor:String):android.graphics.drawable.GradientDrawable{
+   val d=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(themedColor(topColor,alpha),themedColor(fillColor,alpha)))
+   d.cornerRadius=radius*resources.displayMetrics.density
+   d.setStroke((strokeWidth*resources.displayMetrics.density).toInt().coerceAtLeast(1),themedColor(stroke,minOf(1f,alpha+0.15f)))
+   return d
+  }
+  val states=android.graphics.drawable.StateListDrawable()
+  states.addState(intArrayOf(android.R.attr.state_pressed),shape(pressed,pressed))
+  states.addState(intArrayOf(),shape(top,fill))
+  return states
+ }
+ fun applyTheme(){
+  if(!::rootView.isInitialized)return
+  val theme=kbTheme(prefs().getString("theme","matrix")?:"matrix")
+  val translucent=prefs().getBoolean("translucent",false)
+  val bgAlpha=if(translucent)0.68f else 1f
+  val keyAlpha=if(translucent)0.80f else 1f
+  val panelAlpha=if(translucent)0.84f else 1f
+  window?.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+  window?.window?.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+  rootView.setBackgroundColor(themedColor(theme.bg,bgAlpha))
+  fun walk(v:View){
+   when(v){
+    is Button->{
+     val tag=v.tag?.toString()?:""
+     val accent=tag.startsWith("BB_")||tag=="TERM_RUN"||tag=="SPACE"||tag=="SHIFT"||tag=="BACK"||tag=="ENTER"||tag=="TERM_TOGGLE"
+     v.background=keyDrawable(if(accent)theme.accentTop else theme.keyTop,if(accent)theme.accent else theme.key,theme.pressed,theme.stroke,theme.radius,theme.strokeWidth,keyAlpha)
+     v.setTextColor(themedColor(if(accent)theme.accentText else theme.text))
+    }
+    is TextView->{
+     v.setTextColor(themedColor(when(v.id){
+      R.id.terminalStatus->theme.status
+      R.id.terminalCmd->theme.cmd
+      R.id.terminalOutput->theme.panelText
+      else->theme.text
+     }))
+    }
+   }
+   if(v.id==R.id.terminalPanel){
+    val d=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(themedColor(theme.panel,panelAlpha),themedColor(theme.panel,panelAlpha)))
+    d.cornerRadius=theme.radius*resources.displayMetrics.density
+    d.setStroke((theme.strokeWidth*resources.displayMetrics.density).toInt().coerceAtLeast(1),themedColor(theme.stroke,minOf(1f,panelAlpha+0.1f)))
+    v.background=d
+   }
+   if(v is ViewGroup)for(i in 0 until v.childCount)walk(v.getChildAt(i))
+  }
+  walk(rootView)
+ }
 
  override fun onCreateInputView():View{
   macros=MacroStore.load(this)
   copyNext=prefs().getBoolean("copy_next",true)
   rootView=LayoutInflater.from(this).inflate(R.layout.keyboard_layout,null)
   refreshMacroLabels(); updateTerminalUi(); wire(rootView)
+  applyTheme()
   return rootView
+ }
+ override fun onStartInputView(info:android.view.inputmethod.EditorInfo?,restarting:Boolean){
+  super.onStartInputView(info,restarting)
+  if(::rootView.isInitialized)applyTheme()
  }
  fun refreshMacroLabels(){
   for(i in macros.indices){
@@ -116,6 +183,8 @@ class MechKeyboardService:InputMethodService(){
   Handler(Looper.getMainLooper()).post{
    val tv=rootView.findViewById<TextView>(R.id.terminalOutput)?:return@post
    tv.text=tv.text.toString()+s
+   val sv=rootView.findViewById<ScrollView>(R.id.terminalScroll)?:return@post
+   sv.post{sv.fullScroll(View.FOCUS_DOWN)}
   }
  }
  fun setStatus(s:String){Handler(Looper.getMainLooper()).post{rootView.findViewById<TextView>(R.id.terminalStatus)?.text=s}}
