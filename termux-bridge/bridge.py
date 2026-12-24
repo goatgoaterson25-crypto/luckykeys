@@ -58,7 +58,7 @@ class H(BaseHTTPRequestHandler):
         if not cmd:
             return self.send_json(400, {"stdout":"","stderr":"empty command","exit":400,"cwd":cwd})
         # Persistent cwd for plain cd
-        if cmd == "cd" or cmd.startswith("cd "):
+        if cmd == "cd" or cmd.startswith("cd ") and not any(op in cmd for op in ("&&", "||", ";", "|")):
             target = expand(cmd[2:].strip() or "~")
             if not os.path.isabs(target):
                 target = os.path.normpath(os.path.join(cwd, target))
