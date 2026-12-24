@@ -33,7 +33,7 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
     def auth(self):
-        return self.headers.get("X-Mech-Token","") == TOKEN
+        return secrets.compare_digest(self.headers.get("X-Mech-Token",""), TOKEN)
     def do_GET(self):
         if self.path == "/health":
             return self.send_json(200, {"ok": True, "cwd": cwd})
